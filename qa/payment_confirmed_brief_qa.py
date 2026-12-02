@@ -31,7 +31,7 @@ with sync_playwright() as p:
     pg.wait_for_selector("#intake-form:not([hidden])")
     assert pg.text_content("#order-reference").startswith("Order reference: EG-20261201-7KQ2MZ"), pg.text_content("#order-reference")
     steps = pg.text_content("#next-steps")
-    assert "1 to 3 calendar days after all required materials are received" in steps, steps
+    assert "complete five clip order is delivered" in steps and "1 to 3 calendar days after we receive all required materials and any required NDA" in steps, steps
     assert "confirm everything is ready" not in steps
     def submit_expect(msg):
         pg.click("#submit-btn")
