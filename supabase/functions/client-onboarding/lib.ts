@@ -107,7 +107,7 @@ export function projectBriefDocText(briefUrl: string, orderRef: string): string 
     "1. Complete your editing brief: " + briefUrl + "\n" +
     "   Required: agency name, target audience, preferred style or our standard style, and branding instructions or a note that no specific branding is needed.\n" +
     "2. Upload one recording up to 60 minutes, plus logos, fonts, colors and other brand assets if you want branding applied, to the folder \"01 Recording and branding\".\n" +
-    "3. Your five finished videos are delivered to \"02 Finished clips\" in this same workspace within 1 to 3 calendar days after all required materials are received (Pacific Time).\n\n" +
+    "3. Your complete five clip order is delivered to \"02 Finished clips\" in this same workspace within 1 to 3 calendar days after we receive all required materials and any required NDA (Pacific Time).\n\n" +
     "No timestamps required. Questions: ops@egstudio.tech\n";
 }
 
@@ -150,8 +150,8 @@ export function welcomeEmail(opts: { first: string; uploadUrl: string; lockedEma
     "Confirmation that you have the right to provide the recording for editing (in the brief form).",
   ];
   const optional = "Optional: reference videos, caption style, moments to include or avoid, pronunciation notes and publishing platforms. You do not need to choose clips or give timestamps.";
-  const delivery = "Your five finished videos are delivered to the same workspace within 1 to 3 calendar days after all required materials are received (Pacific Time). " +
-    "If your agency needs a signed NDA first, tell us before uploading; the delivery time starts once it is signed and the materials are in. We will email you when editing begins.";
+  const delivery = "Your complete five clip order is delivered to the same workspace within 1 to 3 calendar days after we receive all required materials and any required NDA (Pacific Time). " +
+    "If your agency needs an NDA, tell us before uploading. We will email you when editing begins.";
   const text = hi + "\n\n" +
     "Payment received for your EG Studio Agency Clip Pack. Your order reference is " + opts.orderRef + ". Please include it in any message to us.\n\n" +
     "Your private project workspace: " + opts.uploadUrl + "\n" +

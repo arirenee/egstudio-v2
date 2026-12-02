@@ -127,8 +127,8 @@ for (const live of [true, false]) {
   assert.ok(text.includes('same workspace') && text.includes('payment-confirmed.html?session_id='));
   for (const item of ['agency name', 'target audience', 'preferred style or our standard style', 'no specific branding is needed', 'One recording up to 60 minutes', 'right to provide the recording'])
     assert.ok(text.includes(item), 'required brief item in email: ' + item);
-  assert.ok(text.includes('1 to 3 calendar days after all required materials are received (Pacific Time)'));
-  assert.ok(text.includes('signed NDA'));
+  assert.ok(text.includes('Your complete five clip order is delivered to the same workspace within 1 to 3 calendar days after we receive all required materials and any required NDA (Pacific Time)'));
+  assert.doesNotMatch(text, /first batch|first delivery|payment clears/i);
   assert.doesNotMatch(text.replaceAll(ref, '').replace(/https:\/\/\S+/g, ''), /-|\u2013|\u2014/, 'customer email copy has no hyphens or dashes apart from the order reference');
   assert.doesNotMatch(text, /agency owns|edit\/upload|production folder|business days/);
   // idempotent on Stripe retry: no duplicate folders, shares, pages, or emails
