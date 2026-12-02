@@ -170,6 +170,22 @@ pintrk('page');
     }
   }
 
+  // Purchase tracking (founder decision 9): only a verified, genuine, live, paid order counts, once per order.
+  // Test mode sessions are tagged as internal/test traffic and never counted as purchases.
+  function egTrackVerified(data, sessionId, value) {
+    var live = data.genuine === true && data.environment === "live" && sessionId.indexOf("cs_live_") === 0;
+    var props = {sku:data.sku, experiment:"native_intake_v1", environment:live ? "live" : "test", order_reference:data.order_reference || null, session_suffix:sessionId.slice(-8)};
+    if (!live) {
+      try { if (window.posthog) { if (posthog.register) posthog.register({eg_test_traffic:true}); if (posthog.setInternalOrTestUser) posthog.setInternalOrTestUser(); posthog.capture("intake_test_payment_verified", props); } } catch(e) {}
+      return;
+    }
+    var key = "eg_purchase_tracked_" + sessionId.slice(-24), seen = false;
+    try { seen = window.localStorage.getItem(key) === "1"; window.localStorage.setItem(key, "1"); } catch(e) {}
+    if (seen) return;
+    try { if (window.posthog) posthog.capture("intake_payment_verified", props); } catch(e) {}
+    try { if (window.pintrk) pintrk('track','checkout',{event_id:sessionId, order_id:sessionId, value:value, order_quantity:1, currency:'USD'}); } catch(e) {}
+  }
+
   async function verify(){
     if (!endpoint || endpoint.includes("__INTAKE_FUNCTION_URL__")) {
       state.textContent = "Backend not deployed yet.";
@@ -206,18 +222,7 @@ pintrk('page');
       order.textContent = data.order_label + " · " + data.amount_display;
       form.hidden = false;
       submit.disabled = false;
-      try {
-        if (window.posthog) posthog.capture("intake_payment_verified", {sku:data.sku, experiment:"native_intake_v1"});
-      } catch (_analyticsErr) {}
-      try {
-        if (window.pintrk) pintrk('track','checkout',{
-          event_id:sessionId,
-          order_id:sessionId,
-          value:1500,
-          order_quantity:1,
-          currency:'USD'
-        });
-      } catch (_analyticsErr) {}
+      try { egTrackVerified(data, sessionId, 1500); } catch (_analyticsErr) {}
     } catch(err) {
       state.textContent = "Could not verify payment.";
       state.dataset.state = "error";
@@ -268,7 +273,7 @@ pintrk('page');
       if (!r.ok) throw new Error(data.error || "The brief could not be submitted.");
       form.style.display = "none";
       done.classList.add("show");
-      if (window.posthog) posthog.capture("intake_submitted", {sku:expectedSku, experiment:"native_intake_v1"});
+      if (window.posthog) posthog.capture("intake_submitted", {sku:expectedSku, experiment:"native_intake_v1", environment:sessionId.indexOf("cs_live_") === 0 ? "live" : "test"});
     } catch(err) {
       submit.disabled = false;
       submit.textContent = "Send project brief";

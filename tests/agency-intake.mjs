@@ -17,7 +17,7 @@ const source=readFileSync('./supabase/functions/intake/index.ts','utf8').replace
 vm.runInNewContext(stripTypeScriptTypes(source,{mode:'transform'}),{Deno:{env:{get:()=> 'mock'},serve(fn){serve=fn}},createClient:()=>db,fetch:mockFetch,Request,Response,URL,Intl,console});
 const get=async()=>(await serve(new Request('https://mock/functions/v1/intake?session_id=cs_live_mock'))).json();
 // GET: private project link only once the workspace share is confirmed, and only a Drive URL
-let g=await get(); assert.equal(g.paid,true); assert.equal(g.sku,'episode'); assert.equal(g.project_url,null); assert.equal(g.project_email,'agency@example.com');
+let g=await get(); assert.equal(g.paid,true); assert.equal(g.environment,'live'); assert.equal(g.genuine,false,'genuine requires Stripe livemode true'); assert.equal(g.sku,'episode'); assert.equal(g.project_url,null); assert.equal(g.project_email,'agency@example.com');
 job={drive_job_folder_url:'https://drive.google.com/drive/folders/ws1',share_locked_at:null};
 assert.equal((await get()).project_url,null,'unshared workspace link is not shown');
 job={drive_job_folder_url:'https://evil.example/ws',share_locked_at:'2026-11-09T00:00:00Z'};

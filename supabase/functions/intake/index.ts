@@ -268,6 +268,9 @@ Deno.serve(async (req: Request) => {
         project_url: projectUrl,
         project_email: paid.sku === "episode" ? paid.email.toLowerCase() : null,
         order_reference: orderReference,
+        // Analytics: only a live mode Stripe session counts as a genuine purchase (test mode never does).
+        environment: paid.environment,
+        genuine: paid.environment === "live" && paid.session.livemode === true,
       });
     }
 
