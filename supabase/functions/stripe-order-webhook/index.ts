@@ -1,11 +1,14 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 
-const OFFER_MAP: Record<string, { sku: "episode" | "test" | "sprint"; amount: number; label: string; intakeUrl: string }> = {
-  episode_to_shorts: { sku: "episode", amount: 19900, label: "Agency Clip Pack", intakeUrl: "https://egstudio.tech/payment-confirmed.html" },
-  starter: { sku: "test", amount: 30000, label: "3-Clip Starter", intakeUrl: "https://egstudio.tech/payment-confirmed.html" },
-  paid_test: { sku: "test", amount: 30000, label: "3-Clip Starter", intakeUrl: "https://egstudio.tech/payment-confirmed.html" },
-  sprint: { sku: "sprint", amount: 150000, label: "15-video Sprint", intakeUrl: "https://egstudio.tech/thanks.html" },
+// Offer identifiers: metadata.offer "episode_to_shorts" and sku "episode" are historical keys for the Agency Clip Pack
+// (see docs/offer-identifiers.md). starter, paid_test and sprint are RETIRED offers: still recorded in public.orders for
+// reconciliation, never sent a customer email.
+const OFFER_MAP: Record<string, { sku: "episode" | "test" | "sprint"; amount: number; label: string; intakeUrl: string; legacy: boolean }> = {
+  episode_to_shorts: { sku: "episode", amount: 19900, label: "Agency Clip Pack", intakeUrl: "https://egstudio.tech/payment-confirmed.html", legacy: false },
+  starter: { sku: "test", amount: 30000, label: "3-Clip Starter (retired)", intakeUrl: "https://egstudio.tech/payment-confirmed.html", legacy: true },
+  paid_test: { sku: "test", amount: 30000, label: "3-Clip Starter (retired)", intakeUrl: "https://egstudio.tech/payment-confirmed.html", legacy: true },
+  sprint: { sku: "sprint", amount: 150000, label: "15-video Sprint (retired)", intakeUrl: "https://egstudio.tech/payment-confirmed.html", legacy: true },
 };
 
 function json(body: unknown, status = 200) {
@@ -74,8 +77,10 @@ async function patchOrder(id: string, values: Record<string, unknown>) {
 }
 
 async function sendConfirmation(order: any, session: any, offer: any) {
-  // Old "Payment received" email: ON by default. Set secret SEND_PROJECT_BRIEF_EMAIL=false to turn it off once client-onboarding is proven.
-  if (Deno.env.get("SEND_PROJECT_BRIEF_EMAIL") === "false") return;
+  // DUPLICATE customer email, retained but OFF by default. client-onboarding sends the single onboarding email.
+  // It only runs if the secret SEND_PROJECT_BRIEF_EMAIL is exactly "true". Remove this path after the new email is verified.
+  if (Deno.env.get("SEND_PROJECT_BRIEF_EMAIL") !== "true") return;
+  if (offer.legacy) return;
   if (!session.livemode || order.confirmation_status === "sent" || order.confirmation_status === "sending") return;
 
   const apiKey = Deno.env.get("RESEND_API_KEY");
@@ -118,7 +123,7 @@ async function sendConfirmation(order: any, session: any, offer: any) {
       from,
       to: [email],
       reply_to: "ops@egstudio.tech",
-      subject: "Payment received — EG Studio",
+      subject: "Payment received: EG Studio Agency Clip Pack",
       html,
     }),
   });
