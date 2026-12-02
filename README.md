@@ -5,10 +5,12 @@ Production repository for the live EG Studio website at [egstudio.tech](https://
 ## Repository roles
 
 - **Production:** [egstudio-v2](https://github.com/arirenee/egstudio-v2) powers the public website at egstudio.tech.
-- **Staging:** [egstudio-core](https://github.com/arirenee/egstudio-core) is for development, testing, and validation before production deployment.
-- **Archive:** [egstudio-homepage](https://github.com/arirenee/egstudio-homepage) retains historical homepage experiments and conversion testing.
+- **Historical:** [egstudio-core](https://github.com/arirenee/egstudio-core) and [egstudio-homepage](https://github.com/arirenee/egstudio-homepage) keep earlier site experiments. Their GitHub Pages sites are unpublished (a `pages-unpublished-2026-12-01` tag marks the last published commit). They are not staging for this site.
+- **Archived:** [eg-studio-website](https://github.com/arirenee/eg-studio-website) is read only.
 
-Do not treat this repository as a staging sandbox. Review changes before promoting them to the production branch. Existing deployment, checkout, analytics, and intake configuration remain managed by this repository.
+Do not treat this repository as a staging sandbox. `main` is protected: changes go through a pull request. Every merge to `main` redeploys egstudio.tech.
+
+Website publishing scope is set by `_config.yml` (internal files are excluded from egstudio.tech; see docs/internal-files.md). Existing deployment, checkout, analytics, and intake configuration remain managed by this repository.
 
 ## Analytics / tracking
 

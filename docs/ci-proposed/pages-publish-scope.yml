@@ -1,0 +1,24 @@
+# Builds the site the way GitHub Pages does (no deploy) and fails if an excluded path would be published
+# or a live page would go missing. Free on public repositories.
+name: Pages publish scope check (no deploy)
+on: [pull_request]
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/jekyll-build-pages@v1
+        with: { source: ./, destination: ./_site }
+      - name: Check published files
+        run: |
+          set -e
+          for p in index.html terms.html privacy.html refund.html payment-confirmed.html thanks.html \
+                   white-label-podcast-clips/index.html content-graveyard/index.html sitemap.xml robots.txt \
+                   site.webmanifest CNAME intake-config.js assets/js/eg-tracking.js google012d8ea661ecb758.html; do
+            sudo test -e "_site/$p" || { echo "MISSING $p"; exit 1; }
+          done
+          for p in AGENTS.md README.md docs research qa tests supabase pinterest-diagnostic.html; do
+            sudo test -e "_site/$p" && { echo "STILL PUBLISHED $p"; exit 1; } || true
+          done
+          echo "Publish scope OK"
