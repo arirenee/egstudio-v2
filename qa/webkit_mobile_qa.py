@@ -61,20 +61,22 @@ with sync_playwright() as p:
             calculator = page.locator("#agency-economics")
             record(calculator.locator("input").count() == 2 and calculator.locator("#ae-expense, #ae-other").count() == 0,
                    f"Only two calculator inputs: {label}")
-            record(page.locator("#ae-margin").inner_text() == "Contribution margin: 60.1%",
-                   f"Calculator default margin: {label}")
+            record(calculator.locator("#ae-contribution, #ae-margin").count() == 0,
+                   f"No contribution or margin results: {label}")
             bounds = calculator.bounding_box()
             record(bool(bounds and bounds["width"] > 0 and bounds["x"] >= -2 and
                         bounds["x"] + bounds["width"] <= width + 2),
                    f"Calculator fits mobile viewport: {label}", bounds)
             record(page.locator("#ae-checkout").bounding_box()["height"] >= 44,
                    f"Calculator checkout tappable: {label}")
-            record(page.locator("#ae-contribution").inner_text() == "$1,500.00",
-                   f"Calculator default contribution: {label}")
+            record(page.locator("#ae-revenue").inner_text() == "$2,495.00" and
+                   page.locator("#ae-cost").inner_text() == "$995.00",
+                   f"Calculator default revenue and production cost: {label}")
             page.locator("#ae-price").fill("100")
             page.locator("#ae-volume").fill("1")
-            record(page.locator("#ae-contribution").inner_text() == "-$99.00",
-                   f"Calculator loss calculation: {label}")
+            record(page.locator("#ae-revenue").inner_text() == "$100.00" and
+                   page.locator("#ae-cost").inner_text() == "$199.00",
+                   f"Calculator revenue and cost update with input: {label}")
             page.locator("#ae-price").fill("499")
             page.locator("#ae-volume").fill("5")
             ref = parse_qs(urlsplit(page.locator("#ae-checkout").get_attribute("href")).query).get("client_reference_id", [""])[0]
