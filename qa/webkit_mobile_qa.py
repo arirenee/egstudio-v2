@@ -59,22 +59,24 @@ with sync_playwright() as p:
             record(len(dest)>=4 and all((x.scheme,x.netloc,x.path)==(base.scheme,base.netloc,base.path) for x in dest),
                    f"Stripe product URL preserved: {label}",metrics["allLinks"])
             calculator = page.locator("#agency-economics")
+            record(calculator.locator("input").count() == 2 and calculator.locator("#ae-expense, #ae-other").count() == 0,
+                   f"Only two calculator inputs: {label}")
+            record(page.locator("#ae-margin").inner_text() == "Contribution margin: 60.1%",
+                   f"Calculator default margin: {label}")
             bounds = calculator.bounding_box()
             record(bool(bounds and bounds["width"] > 0 and bounds["x"] >= -2 and
                         bounds["x"] + bounds["width"] <= width + 2),
                    f"Calculator fits mobile viewport: {label}", bounds)
             record(page.locator("#ae-checkout").bounding_box()["height"] >= 44,
                    f"Calculator checkout tappable: {label}")
-            record(page.locator("#ae-contribution").inner_text() == "$1,250.00",
+            record(page.locator("#ae-contribution").inner_text() == "$1,500.00",
                    f"Calculator default contribution: {label}")
             page.locator("#ae-price").fill("100")
             page.locator("#ae-volume").fill("1")
-            page.locator("#ae-expense").fill("0")
             record(page.locator("#ae-contribution").inner_text() == "-$99.00",
                    f"Calculator loss calculation: {label}")
             page.locator("#ae-price").fill("499")
             page.locator("#ae-volume").fill("5")
-            page.locator("#ae-expense").fill("50")
             ref = parse_qs(urlsplit(page.locator("#ae-checkout").get_attribute("href")).query).get("client_reference_id", [""])[0]
             record(bool(re.fullmatch(r"ae002__[0-9a-f]{32}__direct__none", ref)),
                    f"Calculator Stripe attribution reference: {label}")

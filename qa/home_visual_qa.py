@@ -122,19 +122,20 @@ with sync_playwright() as p:
             calculator = page.locator("#agency-economics")
             check(calculator.count() == 1, f"One agency calculator — {key}")
             if calculator.count() == 1:
+                check(calculator.locator("input").count() == 2 and calculator.locator("#ae-expense, #ae-other").count() == 0,
+                      f"Only price and volume inputs; no additional expenses — {key}")
                 bounds = calculator.bounding_box()
                 check(bool(bounds and bounds["width"] > 0 and bounds["x"] >= -2 and
                            bounds["x"] + bounds["width"] <= width + 2),
                       f"Calculator fits viewport — {key}", bounds)
                 check(page.locator("#ae-checkout").bounding_box()["height"] >= 44,
                       f"Calculator checkout is tappable — {key}")
-                check(page.locator("#ae-contribution").inner_text() == "$1,250.00",
+                check(page.locator("#ae-contribution").inner_text() == "$1,500.00",
                       f"Calculator default contribution — {key}")
-                check(page.locator("#ae-margin").inner_text() == "Contribution margin: 50.1%",
+                check(page.locator("#ae-margin").inner_text() == "Contribution margin: 60.1%",
                       f"Calculator default margin — {key}")
                 page.locator("#ae-price").fill("199")
                 page.locator("#ae-volume").fill("1")
-                page.locator("#ae-expense").fill("0")
                 check(page.locator("#ae-contribution").inner_text() == "$0.00",
                       f"Calculator break even — {key}")
                 page.locator("#ae-price").fill("100")
@@ -148,7 +149,6 @@ with sync_playwright() as p:
                       f"Calculator cent precision — {key}")
                 page.locator("#ae-price").fill("499")
                 page.locator("#ae-volume").fill("5")
-                page.locator("#ae-expense").fill("50")
 
             # Run real media player tests once in each main form-factor.
             if mode=="light" and width in (390,1440):
@@ -199,7 +199,7 @@ with sync_playwright() as p:
     check(page.evaluate("window.__aeEvents.length === 0"), "Calculator respects internal tracking opt out")
     page.evaluate("window.EG_TRACKING.internal = false")
     page.locator("#ae-price").fill("499")
-    page.locator("#ae-expense").fill("51")
+    page.locator("#ae-volume").fill("6")
     initial_ref = parse_qs(urlsplit(page.locator("#ae-checkout").get_attribute("href")).query)["client_reference_id"][0]
     page.locator("#ae-checkout").click()
     check(page.url == tagged, "Calculator checkout QA never navigates to Stripe")
