@@ -130,22 +130,18 @@ with sync_playwright() as p:
                       f"Calculator fits viewport — {key}", bounds)
                 check(page.locator("#ae-checkout").bounding_box()["height"] >= 44,
                       f"Calculator checkout is tappable — {key}")
-                check(page.locator("#ae-contribution").inner_text() == "$1,500.00",
-                      f"Calculator default contribution — {key}")
-                check(page.locator("#ae-margin").inner_text() == "Contribution margin: 60.1%",
-                      f"Calculator default margin — {key}")
-                page.locator("#ae-price").fill("199")
+                check(calculator.locator("#ae-contribution, #ae-margin").count() == 0,
+                      f"No contribution or margin results — {key}")
+                check(page.locator("#ae-revenue").inner_text() == "$2,495.00" and
+                      page.locator("#ae-cost").inner_text() == "$995.00",
+                      f"Calculator default revenue and production cost — {key}")
                 page.locator("#ae-volume").fill("1")
-                check(page.locator("#ae-contribution").inner_text() == "$0.00",
-                      f"Calculator break even — {key}")
-                page.locator("#ae-price").fill("100")
-                check(page.locator("#ae-contribution").inner_text() == "-$99.00",
-                      f"Calculator negative contribution — {key}")
                 page.locator("#ae-price").fill("")
-                check(page.locator("#ae-margin").inner_text() == "Contribution margin: N/A",
-                      f"Calculator zero revenue margin — {key}")
+                check(page.locator("#ae-revenue").inner_text() == "$0.00" and
+                      page.locator("#ae-cost").inner_text() == "$199.00",
+                      f"Calculator empty price still shows production cost — {key}")
                 page.locator("#ae-price").fill("199.01")
-                check(page.locator("#ae-contribution").inner_text() == "$0.01",
+                check(page.locator("#ae-revenue").inner_text() == "$199.01",
                       f"Calculator cent precision — {key}")
                 page.locator("#ae-price").fill("499")
                 page.locator("#ae-volume").fill("5")
