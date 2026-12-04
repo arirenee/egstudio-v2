@@ -1536,10 +1536,6 @@ pintrk('page');
               <label for="ae-volume">Packages sold per month</label>
               <input id="ae-volume" type="number" min="1" max="1000" step="1" inputmode="numeric" value="5">
             </div>
-            <div class="eg-ae-field">
-              <label for="ae-expense">Other agency expenses per package ($)</label>
-              <input id="ae-expense" type="number" min="0" max="100000" step="0.01" inputmode="decimal" value="50">
-            </div>
             <p class="eg-ae-note">EG Studio production cost: $199 per package. Estimates assume one Agency Clip Pack per package sold.</p>
           </div>
           <div class="eg-ae-panel">
@@ -1547,16 +1543,15 @@ pintrk('page');
               <dl class="eg-ae-metrics">
                 <div><dt>Monthly client revenue</dt><dd id="ae-revenue">$2,495.00</dd></div>
                 <div><dt>EG Studio production cost</dt><dd id="ae-cost">$995.00</dd></div>
-                <div><dt>Other agency expenses</dt><dd id="ae-other">$250.00</dd></div>
               </dl>
               <div class="eg-ae-total">
                 <p>Estimated monthly contribution</p>
-                <div id="ae-contribution">$1,250.00</div>
-                <p id="ae-margin">Contribution margin: 50.1%</p>
+                <div id="ae-contribution">$1,500.00</div>
+                <p id="ae-margin">Contribution margin: 60.1%</p>
               </div>
             </div>
             <a id="ae-checkout" class="btn btn-primary rd-btn" data-sku="episode" data-placement="agency_calculator" href="https://buy.stripe.com/00wdR27qNc6IfXJ7419EI0f">Get 5 Clips for $199</a>
-            <p class="eg-ae-note">Illustrative estimates only. Not guaranteed revenue or net profit. No contract. No subscription. No sales call.</p>
+            <p class="eg-ae-note">Illustrative estimates before other agency expenses. Not guaranteed revenue or net profit. No contract. No subscription. No sales call.</p>
             <noscript><p class="eg-ae-note">JavaScript is required to update these illustrative calculations.</p></noscript>
           </div>
         </div>
@@ -1575,14 +1570,11 @@ pintrk('page');
   function calculate(){
     const price=Math.round(read('ae-price',0,100000,0)*100);
     const volume=Math.floor(read('ae-volume',1,1000,1));
-    const expense=Math.round(read('ae-expense',0,100000,0)*100);
     const revenue=price*volume;
     const cost=19900*volume;
-    const other=expense*volume;
-    const contribution=revenue-cost-other;
+    const contribution=revenue-cost;
     get('ae-revenue').textContent=format.format(revenue/100);
     get('ae-cost').textContent=format.format(cost/100);
-    get('ae-other').textContent=format.format(other/100);
     get('ae-contribution').textContent=format.format(contribution/100);
     get('ae-margin').textContent='Contribution margin: '+(revenue===0?'N/A':(contribution/revenue*100).toFixed(1)+'%');
   }
