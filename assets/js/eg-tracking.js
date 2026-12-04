@@ -44,13 +44,26 @@ function clientRef(){
   if(id){if(!camp)parts.push('none');parts.push(id);}
   return parts.join('__').slice(0,200);
 }
+// Calculator references are distinct from all other checkout placements.
+// The per-page nonce is a correlation value, not a credential or personal identifier.
+var calculatorNonce='';
+function calculatorRef(){
+  if(!calculatorNonce){
+    var bytes=new Uint8Array(16);
+    if(window.crypto&&typeof window.crypto.getRandomValues==='function')window.crypto.getRandomValues(bytes);
+    else for(var i=0;i<bytes.length;i++)bytes[i]=Math.floor(Math.random()*256);
+    calculatorNonce=Array.from(bytes,function(b){return ('0'+b.toString(16)).slice(-2);}).join('');
+  }
+  return ['ae002',calculatorNonce,(clean(utm.utm_source)||'direct').slice(0,70),(clean(utm.utm_campaign)||'none').slice(0,70)].join('__');
+}
+function isCalculator(a){return a.getAttribute('data-placement')==='agency_calculator';}
 function decorate(a){
   try{
     var u=new URL(a.getAttribute('href'),window.location.href);
     UTM_KEYS.forEach(function(k){if(utm[k]&&!u.searchParams.has(k))u.searchParams.set(k,utm[k]);});
     if(!a.hasAttribute('data-eg-ref-fixed')){
       if(u.searchParams.has('client_reference_id')&&!a.hasAttribute('data-eg-ref'))a.setAttribute('data-eg-ref-fixed','');
-      else{u.searchParams.set('client_reference_id',clientRef());a.setAttribute('data-eg-ref','');}
+      else{u.searchParams.set('client_reference_id',isCalculator(a)?calculatorRef():clientRef());a.setAttribute('data-eg-ref','');}
     }
     a.setAttribute('href',u.toString());
   }catch(e){}
@@ -69,6 +82,11 @@ function setup(){
         var props={page_path:window.location.pathname,offer:'episode_to_shorts',placement:a.getAttribute('data-placement')||'unknown',
           utm_source:utm.utm_source||null,utm_medium:utm.utm_medium||null,utm_campaign:utm.utm_campaign||null};
         var sku=a.getAttribute('data-sku');if(sku)props.sku=sku;
+        if(isCalculator(a)){
+          props.asset_id='002';
+          props.utm_content=utm.utm_content||null;
+          props.client_reference_id=new URL(a.getAttribute('href'),window.location.href).searchParams.get('client_reference_id');
+        }
         posthog.capture('checkout_cta_clicked',props);
       }
     });

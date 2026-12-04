@@ -1350,7 +1350,7 @@
     .flow-step{display:flex;align-items:center;gap:.4rem}
     .pain-block h2 .eg-icon{vertical-align:-0.15em;margin-right:.45rem}
   </style>
-<script src="/assets/js/eg-tracking.js?v=20261021"></script>
+<script src="/assets/js/eg-tracking.js?v=20261204-ae002"></script>
 <!-- Pinterest Tag -->
 <script>
 !function(e){if(!window.pintrk){window.pintrk=function(){window.pintrk.queue.push(Array.prototype.slice.call(arguments))};var n=window.pintrk;n.queue=[],n.version="3.0";var t=document.createElement("script");t.async=!0,t.src=e;var r=document.getElementsByTagName("script")[0];r.parentNode.insertBefore(t,r)}}("https://s.pinimg.com/ct/core.js");
@@ -1388,6 +1388,30 @@ pintrk('page');
 <meta name="apple-mobile-web-app-title" content="EG Studio">
 <link rel="stylesheet" href="/assets/css/eg-wordmark.css?v=20261105-brand">
 <link rel="stylesheet" href="/assets/css/visual-first-home.css?v=20261113-approved">
+<style id="eg-agency-economics-styles">
+  #agency-economics .eg-ae-intro { max-width: 680px; margin: 0 0 28px; }
+  #agency-economics .eg-ae-intro > p:last-child { color: var(--c-body); margin: 12px 0 0; }
+  #agency-economics .eg-ae-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 24px; }
+  #agency-economics .eg-ae-panel { min-width: 0; padding: clamp(18px,3vw,32px); border: 1px solid var(--c-line); border-radius: 16px; background: var(--c-surface); color: var(--c-text); }
+  #agency-economics .eg-ae-field { margin: 0 0 18px; }
+  #agency-economics .eg-ae-field:last-child { margin-bottom: 0; }
+  #agency-economics label { display: block; font-size: .875rem; font-weight: 600; margin: 0 0 8px; }
+  #agency-economics input { box-sizing: border-box; display: block; width: 100%; min-width: 0; min-height: 48px; padding: 12px; border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-bg); color: var(--c-text); font: inherit; font-size: 16px; }
+  #agency-economics input:focus-visible, #agency-economics a:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 3px; }
+  #agency-economics .eg-ae-metrics { margin: 0; }
+  #agency-economics .eg-ae-metrics > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 12px; }
+  #agency-economics dt { color: var(--c-body); }
+  #agency-economics dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  #agency-economics .eg-ae-total { padding-top: 18px; border-top: 1px solid var(--c-line); }
+  #agency-economics .eg-ae-total p { margin: 0 0 6px; }
+  #agency-economics #ae-contribution { font-size: clamp(26px,4vw,42px); font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; color: var(--c-text); }
+  #agency-economics #ae-margin { color: var(--c-body); margin: 8px 0 18px; }
+  #agency-economics .eg-ae-panel .rd-btn { box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 48px; width: 100%; white-space: normal; }
+  #agency-economics .eg-ae-note { font-size: .8125rem; line-height: 1.6; color: var(--c-muted); margin: 14px 0 0; }
+  @media (max-width: 767px) {
+    #agency-economics .eg-ae-grid { grid-template-columns: minmax(0,1fr); gap: 16px; }
+  }
+</style>
 </head>
 <body id="top" class="rd rd-home premium-home eg-visual-approved">
 
@@ -1494,6 +1518,92 @@ pintrk('page');
         </div>
       </div>
     </section>
+
+    <section id="agency-economics" class="rd-section" aria-labelledby="ae-title">
+      <div class="rd-container">
+        <div class="eg-ae-intro">
+          <p class="rd-eyebrow">Agency economics</p>
+          <h2 id="ae-title" class="rd-h2">Add a service. Not another employee.</h2>
+          <p>Turn your clients’ existing recordings into branded short form content. You set the selling price. We handle production.</p>
+        </div>
+        <div class="eg-ae-grid">
+          <div class="eg-ae-panel">
+            <div class="eg-ae-field">
+              <label for="ae-price">Your selling price per five clip package ($)</label>
+              <input id="ae-price" type="number" min="0" max="100000" step="0.01" inputmode="decimal" value="499">
+            </div>
+            <div class="eg-ae-field">
+              <label for="ae-volume">Packages sold per month</label>
+              <input id="ae-volume" type="number" min="1" max="1000" step="1" inputmode="numeric" value="5">
+            </div>
+            <div class="eg-ae-field">
+              <label for="ae-expense">Other agency expenses per package ($)</label>
+              <input id="ae-expense" type="number" min="0" max="100000" step="0.01" inputmode="decimal" value="50">
+            </div>
+            <p class="eg-ae-note">EG Studio production cost: $199 per package. Estimates assume one Agency Clip Pack per package sold.</p>
+          </div>
+          <div class="eg-ae-panel">
+            <div aria-live="polite" aria-atomic="true">
+              <dl class="eg-ae-metrics">
+                <div><dt>Monthly client revenue</dt><dd id="ae-revenue">$2,495.00</dd></div>
+                <div><dt>EG Studio production cost</dt><dd id="ae-cost">$995.00</dd></div>
+                <div><dt>Other agency expenses</dt><dd id="ae-other">$250.00</dd></div>
+              </dl>
+              <div class="eg-ae-total">
+                <p>Estimated monthly contribution</p>
+                <div id="ae-contribution">$1,250.00</div>
+                <p id="ae-margin">Contribution margin: 50.1%</p>
+              </div>
+            </div>
+            <a id="ae-checkout" class="btn btn-primary rd-btn" data-sku="episode" data-placement="agency_calculator" href="https://buy.stripe.com/00wdR27qNc6IfXJ7419EI0f">Get 5 Clips for $199</a>
+            <p class="eg-ae-note">Illustrative estimates only. Not guaranteed revenue or net profit. No contract. No subscription. No sales call.</p>
+            <noscript><p class="eg-ae-note">JavaScript is required to update these illustrative calculations.</p></noscript>
+          </div>
+        </div>
+      </div>
+    </section>
+    <script>(function calculator(){
+  const root=document.getElementById('agency-economics');
+  if(!root)return;
+  const get=id=>document.getElementById(id);
+  const format=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2});
+  function read(id,min,max,fallback){
+    const raw=get(id).value;
+    const n=Number(raw);
+    return raw!==''&&Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback;
+  }
+  function calculate(){
+    const price=Math.round(read('ae-price',0,100000,0)*100);
+    const volume=Math.floor(read('ae-volume',1,1000,1));
+    const expense=Math.round(read('ae-expense',0,100000,0)*100);
+    const revenue=price*volume;
+    const cost=19900*volume;
+    const other=expense*volume;
+    const contribution=revenue-cost-other;
+    get('ae-revenue').textContent=format.format(revenue/100);
+    get('ae-cost').textContent=format.format(cost/100);
+    get('ae-other').textContent=format.format(other/100);
+    get('ae-contribution').textContent=format.format(contribution/100);
+    get('ae-margin').textContent='Contribution margin: '+(revenue===0?'N/A':(contribution/revenue*100).toFixed(1)+'%');
+  }
+  let interacted=false;
+  root.querySelectorAll('input').forEach(input=>{
+    input.addEventListener('input',()=>{
+      calculate();
+      if(!interacted&&window.EG_TRACKING?.prod&&!window.EG_TRACKING.internal&&typeof window.posthog?.capture==='function'){
+        interacted=true;
+        window.posthog.capture('agency_calculator_used',{asset_id:'002',placement:'agency_calculator'});
+      }
+    });
+    input.addEventListener('change',()=>{
+      if(input.value==='')return;
+      const n=read(input.id,Number(input.min),Number(input.max),Number(input.min));
+      input.value=input.id==='ae-volume'?String(Math.floor(n)):String(Math.round(n*100)/100);
+      calculate();
+    });
+  });
+  calculate();
+})();</script>
 
     <section id="testimonials" class="rd-section premium-testimonials">
       <div class="rd-container">
