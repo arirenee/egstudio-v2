@@ -180,6 +180,7 @@ with sync_playwright() as p:
             context.close()
     # Tagged local checkout, with mock capture and no live analytics or Stripe navigation.
     from urllib.parse import parse_qs
+    import re
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     ctx.route("**/*", block_external)
     page = ctx.new_page()
@@ -199,6 +200,7 @@ with sync_playwright() as p:
     page.evaluate("window.EG_TRACKING.internal = false")
     page.locator("#ae-price").fill("499")
     page.locator("#ae-expense").fill("51")
+    initial_ref = parse_qs(urlsplit(page.locator("#ae-checkout").get_attribute("href")).query)["client_reference_id"][0]
     page.locator("#ae-checkout").click()
     check(page.url == tagged, "Calculator checkout QA never navigates to Stripe")
     checkout_url = urlsplit(page.locator("#ae-checkout").get_attribute("href"))
@@ -207,8 +209,12 @@ with sync_playwright() as p:
           (expected.scheme, expected.netloc, expected.path), "Calculator uses existing Stripe destination")
     check(query.get("utm_source") == ["linkedin"] and query.get("utm_medium") == ["organic_social"] and
           query.get("utm_campaign") == ["agency_upsell"] and query.get("utm_content") == ["002"] and
-          query.get("client_reference_id") == ["linkedin__agency_upsell"],
-          "Calculator preserves campaign and Stripe client reference", query)
+          bool(re.fullmatch(r"ae002__[0-9a-f]{32}__linkedin__agency_upsell", query.get("client_reference_id", [""])[0])),
+          "Calculator preserves campaign and carries a Stripe placement reference", query)
+    ref = query["client_reference_id"][0]
+    check(ref == initial_ref, "Calculator reference is stable across checkout refresh")
+    other_ref = parse_qs(urlsplit(page.locator(".rd-nav-cta").get_attribute("href")).query)["client_reference_id"][0]
+    check(other_ref == "linkedin__agency_upsell", "Existing checkout reference format is unchanged")
     events = page.evaluate("window.__aeEvents")
     used = [e for e in events if e["event"] == "agency_calculator_used"]
     clicks = [e for e in events if e["event"] == "checkout_cta_clicked"]
@@ -216,8 +222,19 @@ with sync_playwright() as p:
           "Calculator interaction captured once", used)
     check(len(clicks) == 1 and clicks[0]["props"].get("placement") == "agency_calculator" and
           clicks[0]["props"].get("sku") == "episode" and
-          clicks[0]["props"].get("utm_campaign") == "agency_upsell",
-          "Existing checkout event captures calculator placement exactly once", clicks)
+          clicks[0]["props"].get("utm_campaign") == "agency_upsell" and
+          clicks[0]["props"].get("utm_content") == "002" and
+          clicks[0]["props"].get("asset_id") == "002" and
+          clicks[0]["props"].get("client_reference_id") == ref,
+          "Existing checkout event carries identical Stripe reference exactly once", clicks)
+    page.goto(BASE, wait_until="domcontentloaded")
+    direct_ref = parse_qs(urlsplit(page.locator("#ae-checkout").get_attribute("href")).query)["client_reference_id"][0]
+    check(bool(re.fullmatch(r"ae002__[0-9a-f]{32}__direct__none", direct_ref)) and direct_ref != ref,
+          "Direct calculator traffic has a unique attribution reference", direct_ref)
+    page.goto(BASE + "?utm_source=" + "a"*200 + "&utm_campaign=" + "b"*200, wait_until="domcontentloaded")
+    long_ref = parse_qs(urlsplit(page.locator("#ae-checkout").get_attribute("href")).query)["client_reference_id"][0]
+    check(len(long_ref) <= 200 and bool(re.fullmatch(r"ae002__[0-9a-f]{32}__a{70}__b{70}", long_ref)),
+          "Long campaign tags preserve a valid Stripe reference", long_ref)
     ctx.close()
     browser.close()
 
