@@ -16,7 +16,7 @@ const stripe = 'https://buy.stripe.com/00wdR27qNc6IfXJ7419EI0f';
 
 for (const page of pages) {
   const html = read(page);
-  assert.match(html, /premium(?:-pages)?\.css\?v=2026110[345]-(?:redesign|polish|copy|handoff)/, `${page}: premium styles missing`);
+  assert.match(html, /premium(?:-pages)?\.css\?v=(?:2026110[345]-(?:redesign|polish|copy|handoff)|20261105-legal-alignment)/, `${page}: premium styles missing`);
   assert.match(html, /<main\b/i, `${page}: main landmark missing`);
   assert.match(html, /<h1\b/i, `${page}: h1 missing`);
   // The buying journey must describe the EG-owned workspace accurately instead of implying an agency-owned folder.
@@ -35,6 +35,51 @@ for (const page of pages) {
     new vm.Script(match[2], { filename: `${page} inline script ${i}` });
   }
 }
+
+const acquisitionPages = [
+  'white-label-podcast-clips/index.html',
+  'content-graveyard/index.html',
+  'short-form-readiness-review.html',
+];
+for (const page of acquisitionPages) {
+  const html = read(page);
+  assert.match(html, /class="[^"]*\beg-supporting-page\b/, `${page}: shared supporting-page layer is not enabled`);
+  assert.match(html, /assets\/css\/supporting-pages\.css\?v=20261205-alignment/, `${page}: shared supporting-page CSS missing`);
+  assert.match(html, /Montserrat:wght@400;500;600;700;800;900/, `${page}: approved Montserrat weights missing`);
+  assert.doesNotMatch(html, /brand-palette\.css|IBM\+Plex\+Mono/, `${page}: conflicting legacy styles remain`);
+  assert.equal((html.match(/eg-tracking\.js\?v=20261204-ae002/g) || []).length, 1, `${page}: current tracking script must load once`);
+  for (const [label, href] of [['Our work', '/#work'], ['How it works', '/#how-it-works']]) {
+    assert.match(html, new RegExp(`<a\\b[^>]*href="${href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>${label}<\\/a>`), `${page}: missing ${label} navigation`);
+  }
+  assert.match(html, new RegExp(`<a\\b[^>]*class="eg-wordmark" href="/"[^>]*>EG<span>STUDIO<\\/span><\\/a>`), `${page}: wordmark must link to the root`);
+  assert.match(html, new RegExp(`<a\\b[^>]*href="${stripe}"[^>]*>Get 5 Clips for \\$199<\\/a>`), `${page}: desktop header checkout CTA missing`);
+  assert.match(html, new RegExp(`<a\\b[^>]*class="eg-mobile-checkout"[^>]*href="${stripe}"[^>]*>Get 5 Clips<\\/a>`), `${page}: mobile header checkout CTA missing`);
+  const footer = html.match(/<footer class="site-footer-current rd-footer">[\s\S]*?<\/footer>/)?.[0] || '';
+  assert(footer, `${page}: homepage-aligned footer missing`);
+  for (const [label, href] of [
+    ['Privacy', '/privacy.html'], ['Terms', '/terms.html'], ['Refunds', '/refund.html'],
+  ]) assert.match(footer, new RegExp(`<a href="${href}">${label}<\\/a>`), `${page}: missing ${label} footer link`);
+  for (const exact of [
+    'White label short form post production for agencies.',
+    'Los Angeles, California',
+    'mailto:ops@egstudio.tech',
+    '>ops@egstudio.tech</a>',
+    '© 2026 EG Studio. All rights reserved.',
+  ]) assert.equal(footer.split(exact).length - 1, 1, `${page}: footer must contain ${exact} exactly once`);
+  assert.equal((footer.match(/class="eg-wordmark"/g) || []).length, 1, `${page}: footer must reuse the wordmark component`);
+}
+
+const readinessPage = read('short-form-readiness-review.html');
+for (const [id, name] of [
+  ['review-form', 'review form'], ['work_email', 'work email field'],
+  ['agency_website', 'agency website field'], ['recording_url', 'recording URL field'],
+  ['website', 'honeypot field'], ['started_at', 'submission timestamp'],
+  ['submit-button', 'submit button'], ['form-status', 'status message'],
+]) assert.match(readinessPage, new RegExp(`id="${id}"`), `Readiness ${name} identifier must be preserved`);
+assert.match(readinessPage, /https:\/\/yrqpwpfpoplruqcaerdt\.supabase\.co\/functions\/v1\/readiness-review/, 'Readiness endpoint must be preserved');
+assert.match(readinessPage, /novalidate/, 'Readiness form must preserve validation handling');
+assert.match(readinessPage, /posthog\.capture\('readiness_review_submitted'/, 'Readiness PostHog event must be preserved');
+assert.match(readinessPage, /pintrk\('track','lead'/, 'Readiness lead event must be preserved');
 
 const home = read('index.html');
 const schema = JSON.parse(home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] || '{}');
@@ -294,7 +339,7 @@ for (const removed of ['The workspace is owned by EG Studio.', 'Revision time is
   assert(!faqSchema.mainEntity.some(q => q.acceptedAnswer.text.includes(removed)), `Crossed-out structured FAQ text remains: ${removed}`);
 }
 
-for (const cssFile of ['assets/css/premium.css','assets/css/premium-polish.css','assets/css/premium-pages.css']) {
+for (const cssFile of ['assets/css/premium.css','assets/css/premium-polish.css','assets/css/premium-pages.css','assets/css/supporting-pages.css']) {
   const css = read(cssFile);
   const clean = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '');
   assert.equal((clean.match(/\{/g) || []).length, (clean.match(/\}/g) || []).length, `${cssFile}: unmatched CSS braces`);
