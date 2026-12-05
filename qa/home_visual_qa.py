@@ -217,7 +217,7 @@ with sync_playwright() as p:
     check(len(used) == 1 and used[0]["props"].get("asset_id") == "002",
           "Calculator interaction captured once", used)
     check(len(clicks) == 1 and clicks[0]["props"].get("placement") == "agency_calculator" and
-          clicks[0]["props"].get("sku") == "episode" and
+          clicks[0]["props"].get("sku") == "agency_clip_pack" and
           clicks[0]["props"].get("utm_campaign") == "agency_upsell" and
           clicks[0]["props"].get("utm_content") == "002" and
           clicks[0]["props"].get("asset_id") == "002" and
