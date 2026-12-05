@@ -17,7 +17,7 @@ EXCLUDE_ELEMENTS = {"script", "style", "template"}
 READABLE_ATTRS = {"alt", "aria-label", "title", "placeholder"}
 COPY_META_NAMES = {"description", "og:title", "og:description", "twitter:title", "twitter:description", "og:image:alt", "twitter:image:alt"}
 expected_question = "How quickly will our clips be ready?"
-expected_answer = "Your full order of five clips will be delivered within 1–3 calendar days. Revisions take an additional day."
+expected_answer = "Your complete five clip order is delivered within 1 to 3 calendar days after we receive all required materials and any required NDA. Revisions take an additional day."
 client_answer = "No. We communicate with your agency only. Finished clips contain no EG Studio watermark or branding."
 
 def is_technical_url(s):
@@ -83,7 +83,7 @@ checks = {
   "removed recordings FAQ": "What recordings qualify?" not in homepage,
   "marked pricing intro removed": "One eligible English language recording, with up to two synchronized speakers or cameras. Five finished clips for your agency to review and deliver." not in homepage,
   "marked exclusions removed": "Not included: filming, posting, full episode editing, complex custom animation, or native project files." not in homepage,
-  "approved received wording": "brief and any requested NDA are received. Revisions take an additional day." in homepage,
+  "approved received wording": "after we receive all required materials (the usable recording, brand assets and brief) and any required NDA. Revisions take an additional day." in homepage,
   "real video poster references": all(f"{name}-thumb.jpg" in homepage for name in
       ("sample-process","sample-panel","sample-saas-founder")),
   "no overlay sample labels": "data-preview-label=" not in homepage,
@@ -112,3 +112,11 @@ out.mkdir(exist_ok=True)
 print(json.dumps(report,indent=2))
 if all_issues or not all(checks.values()):
     sys.exit(1)
+
+# Phase 3 release: no outdated delivery clock language anywhere on the public site.
+import pathlib, re as _re, sys as _sys
+_outdated = _re.compile(r"first batch|first delivery|first complete|once payment|payment clears|1–3 calendar", _re.I)
+_hits = [str(p) for p in pathlib.Path(".").rglob("*.html") if not any(x in p.parts for x in ("qa", "tests", "docs", "supabase", ".git")) and _outdated.search(p.read_text(encoding="utf-8"))]
+if _hits:
+    print("OUTDATED DELIVERY WORDING:", _hits); _sys.exit(1)
+print("No outdated delivery clock wording on public pages.")

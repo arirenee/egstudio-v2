@@ -1,19 +1,24 @@
-# EG Studio — Codex Instructions
+# EG Studio repository instructions for agents
 
 ## Mission
-This repository is the production website for EG Studio at egstudio.tech.
+This repository is the production website for EG Studio at egstudio.tech (GitHub Pages from `main`).
+Every merge to `main` redeploys the live site. Never commit to `main` directly; work on a branch and open a PR.
 
-Current approved commercial offer:
-- Agency Clip Pack, $199 one time, five finished vertical clips from one recording up to 60 minutes.
-- Human moment selection, checked captions, supplied brand styling, five hook or title suggestions, and one consolidated revision round.
-- Private white-label delivery into an agency-owned folder. No subscription. No mandatory sales call. No contact with agency end clients.
-- Positioning is agency / white-label. Do not expand the public offer to adjacent audiences unless Edward approves that change.
+## Current offer and delivery (source of truth: the live system)
+- One live offer: the Agency Clip Pack, $199 one time, five finished vertical videos from one recording up to 60 minutes.
+- Human moment selection, checked captions, supplied brand styling, five hook or title suggestions, one consolidated revision round.
+- Delivery happens in a private EG Studio Google Drive project workspace created per order and shared only with the
+  buyer's Google account ("01 Recording and branding" in, "02 Finished clips" out). It is not an agency-owned folder.
+- Each paid order gets an order reference `EG-YYYYMMDD-XXXXXX` (Pacific date of payment).
+- Delivery clock: starts at the later of "all required materials received" and "required NDA signed"; the due time is
+  three calendar days later at the same Pacific clock time. It never starts at payment. Revisions: one calendar day after
+  consolidated feedback. All operational times are America/Los_Angeles.
+- No subscription, no mandatory sales call, no contact with agency end clients.
+- Customer facing copy uses no hyphens or dashes (the order reference format is the only exception).
 
-Historical offers, retained only for old-order and backend compatibility:
-- $300 3-Clip Starter (inactive public checkout).
-- $1,500 15-video Sprint (legacy thanks.html intake after verified Sprint payment).
-
-Do not present those historical packages as current homepage offers.
+Retired offers: the $300 3-Clip Starter and the $1,500 15-video Sprint. They are not sold and not fulfilled
+automatically. Backend code still recognizes their identifiers only so a stray payment is recorded and ops is alerted.
+Offer identifiers (`episode_to_shorts`, `episode`) are documented in docs/offer-identifiers.md.
 
 ## Commercial priority
 The primary goal is a paying customer and a repeatable profitable offer. Revenue/customer evidence outranks internal preference.
@@ -26,8 +31,6 @@ When evaluating offers, prioritize:
 5. Fast turnaround and low operational complexity.
 6. Strong fit with a no-call/self-serve buying flow.
 7. Ability to launch with EG Studio's existing editing capability.
-
-The live public offer is the $199 Agency Clip Pack. Treat the $300 Starter and $1,500 Sprint as historical baselines, not current checkout options.
 
 ## Research rules
 For competitor, pricing, offer, review, or market research:
@@ -75,16 +78,18 @@ Finish research with:
 ## Change-control rules
 Research first. Do not edit the customer-facing website merely because an idea sounds better.
 
-Unless the user explicitly approves implementation:
+Unless Edward explicitly approves implementation:
 - Do not modify HTML/CSS/JS, checkout links, pricing, Stripe, onboarding, analytics, legal pages, DNS, or deployment settings.
-- Do not merge or deploy.
-- Do not deactivate existing offers.
+- Do not merge, deploy Supabase functions, or change Supabase secrets.
+- Do not disable the live checkout or the active Stripe Payment Link.
 - Do not claim a test has passed unless it was actually run.
 
-For any approved site implementation:
-- Work on a branch.
+For any approved implementation:
+- Work on a branch and open a PR against `main`; never push to `main`.
 - Preserve existing working functionality unless the approved change requires otherwise.
-- Show the proposed diff and test results before merge/deployment.
+- Run the tests (`node --test tests/*.test.ts`, `node --experimental-transform-types tests/agency-onboarding.mjs`,
+  `node tests/agency-intake.mjs`, `node --experimental-transform-types tests/job-clock.mjs`, `node tests/order-recording.mjs`,
+  `python qa/sitewide_copy_qa.py`) and include results, rollback and deploy steps in the PR.
 
 ## Decision standard
 Do not recommend a major pivot from one anecdote. Prefer converging evidence from competitor packaging, public pricing, reviews/customer complaints, search demand, and EG Studio's fulfillment economics.

@@ -1,0 +1,12 @@
+# Limits what GitHub Pages (legacy Jekyll build from main /) publishes on egstudio.tech.
+# Excluded paths stay in the public GitHub repository; they are only no longer served on the website.
+# Proposed PR check: docs/ci-proposed/pages-publish-scope.yml (move into .github/workflows/ to enable).
+exclude:
+  - AGENTS.md
+  - README.md
+  - docs/
+  - research/
+  - qa/
+  - tests/
+  - supabase/
+  - pinterest-diagnostic.html
