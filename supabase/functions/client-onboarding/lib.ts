@@ -2,23 +2,24 @@
 
 export type Pkg = {
   key: "episode" | "test" | "sprint";
-  name: "Episode-to-Shorts" | "3-Clip Starter" | "Sprint";
+  name: "Agency Clip Pack" | "3-Clip Starter" | "Sprint";
   amount: number; // cents
   clips: number;
   dueDays: number; // calendar days from payment date
   label: string;
+  legacy: boolean; // true = retired offer: payment is recorded for reconciliation, nothing is fulfilled automatically
 };
 
-// Current live customer offer is episode: Agency Clip Pack, $199, five clips (see label).
-// The internal name "Episode-to-Shorts" is retained because jobFolderName() uses pkg.name
-// for existing operations folder naming. Do not rename keys: webhook, intake, and
-// metadata.offer tags still identify episode / test / sprint this way.
-// test ($300 3-Clip Starter) and sprint ($1,500 15-video Sprint) are historical offers
-// kept for old-order and test-mode support, not current homepage checkout.
+// The only live offer is episode: Agency Clip Pack, $199, five clips.
+// Internal key "episode" and Stripe metadata offer=episode_to_shorts are historical identifiers kept for
+// compatibility (Payment Link metadata, orders.offer, intake expected_sku). They map to the Agency Clip Pack;
+// see docs/offer-identifiers.md. pkg.name feeds the Notion Package select and job title.
+// test ($300 3-Clip Starter) and sprint ($1,500 15-video Sprint) are RETIRED: still recognized so a stray
+// payment is recorded and ops is alerted, but no workspace, Notion job or customer email is created.
 export const PACKAGES: Record<string, Pkg> = {
-  episode: { key: "episode", name: "Episode-to-Shorts", amount: 19900, clips: 5, dueDays: 3, label: "Agency Clip Pack" },
-  test: { key: "test", name: "3-Clip Starter", amount: 30000, clips: 3, dueDays: 7, label: "3-Clip Starter" },
-  sprint: { key: "sprint", name: "Sprint", amount: 150000, clips: 15, dueDays: 30, label: "15-video Sprint" },
+  episode: { key: "episode", name: "Agency Clip Pack", amount: 19900, clips: 5, dueDays: 3, label: "Agency Clip Pack", legacy: false },
+  test: { key: "test", name: "3-Clip Starter", amount: 30000, clips: 3, dueDays: 7, label: "3-Clip Starter", legacy: true },
+  sprint: { key: "sprint", name: "Sprint", amount: 150000, clips: 15, dueDays: 30, label: "15-video Sprint", legacy: true },
 };
 
 // Payment Links set metadata.offer on new checkout sessions. Legacy paid_test remains accepted.
@@ -92,19 +93,21 @@ export function safeFolderPart(s: string): string {
 // Agency Clip Pack private project workspace (shared with the buyer). Names are what the agency sees.
 export const WORKSPACE_SUBFOLDERS = ["01 Recording and branding", "02 Finished clips"] as const;
 
-export function workspaceFolderName(client: string, date: string, test: boolean): string {
-  return (test ? "TEST - " : "") + safeFolderPart(client) + " | Agency Clip Pack | " + date;
+export function workspaceFolderName(client: string, orderRef: string, test: boolean): string {
+  return (test ? "TEST - " : "") + safeFolderPart(client) + " | Agency Clip Pack | " + orderRef;
 }
 
 export function briefFormUrl(sessionId: string): string {
   return "https://egstudio.tech/payment-confirmed.html?session_id=" + encodeURIComponent(sessionId);
 }
 
-export function projectBriefDocText(briefUrl: string): string {
+export function projectBriefDocText(briefUrl: string, orderRef: string): string {
   return "Start here: project brief\n\n" +
-    "1. Complete your quick project brief: " + briefUrl + "\n" +
-    "2. Upload your recording and your logo or brand assets to the folder \"01 Recording and branding\".\n" +
-    "3. Your five finished clips will be returned to \"02 Finished clips\" in this same folder for review and delivery.\n\n" +
+    "Order reference: " + orderRef + "\n\n" +
+    "1. Complete your editing brief: " + briefUrl + "\n" +
+    "   Required: agency name, target audience, preferred style or our standard style, and branding instructions or a note that no specific branding is needed.\n" +
+    "2. Upload one recording up to 60 minutes, plus logos, fonts, colors and other brand assets if you want branding applied, to the folder \"01 Recording and branding\".\n" +
+    "3. Your complete five clip order is delivered to \"02 Finished clips\" in this same workspace within 1 to 3 calendar days after we receive all required materials and any required NDA (Pacific Time).\n\n" +
     "No timestamps required. Questions: ops@egstudio.tech\n";
 }
 
@@ -134,55 +137,37 @@ export async function verifyStripeSignature(rawBody: string, header: string | nu
   return sigs.some((s) => timingSafeEqual(s, expected));
 }
 
-// ---- Welcome email ----
-export function welcomeEmail(opts: { first: string; pkg: Pkg; uploadUrl: string; lockedEmail: string; briefUrl?: string }) {
-  const hi = opts.first ? "Hi " + opts.first + "," : "Hi,";
-  if (opts.pkg.key === "episode") {
-    const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    const subject = "Your private project link: Agency Clip Pack";
-    const brief = opts.briefUrl || "";
-    const text = hi + "\n\nThanks for ordering the Agency Clip Pack.\n\n" +
-      "Your private project link:\n" + opts.uploadUrl + "\n" +
-      "Open it with the Google account for " + opts.lockedEmail + ". It is shared only with that account.\n\n" +
-      "1. Upload your recording and your logo or brand assets to \"01 Recording and branding\". No timestamps required.\n" +
-      "2. Complete your quick project brief: " + brief + "\n" +
-      "3. When the clips are finished, your five clips arrive in \"02 Finished clips\" in the same workspace for review and delivery.\n\n" +
-      "We'll confirm everything is ready before editing begins. Your first five clips arrive within 1 to 3 calendar days after that, white label and ready to post. One revision round is included.\n\n" +
-      "We never contact your client, and the finished clips carry no EG Studio branding. Download the clips to deliver them to your client.\n\n" +
-      "Reply with any questions.\n\nEG Studio\nops@egstudio.tech\n";
-    const html =
-      "<p>" + esc(hi) + "</p><p>Thanks for ordering the Agency Clip Pack.</p>" +
-      '<p><strong>Your private project link:</strong><br><a href="' + esc(opts.uploadUrl) + '">' + esc(opts.uploadUrl) + "</a><br>" +
-      "Open it with the Google account for " + esc(opts.lockedEmail) + ". It is shared only with that account.</p>" +
-      "<ol><li>Upload your recording and your logo or brand assets to &quot;01 Recording and branding&quot;. No timestamps required.</li>" +
-      '<li>Complete your quick project brief: <a href="' + esc(brief) + '">' + esc(brief) + "</a></li>" +
-      "<li>When the clips are finished, your five clips arrive in &quot;02 Finished clips&quot; in the same workspace for review and delivery.</li></ol>" +
-      "<p>We'll confirm everything is ready before editing begins. Your first five clips arrive within 1 to 3 calendar days after that, white label and ready to post. One revision round is included.</p>" +
-      "<p>We never contact your client, and the finished clips carry no EG Studio branding. Download the clips to deliver them to your client.</p>" +
-      "<p>Reply with any questions.</p><p>EG Studio<br>ops@egstudio.tech</p>";
-    return { subject, text, html };
-  }
-  const timing = opts.pkg.key === "sprint"
-    ? "We deliver within 30 days."
-    : "We deliver 3-5 business days after we confirm your files.";
-  const subject = "Payment received - upload your footage";
-  const text =
-    hi + "\n\n" +
-    "Payment received for your " + opts.pkg.label + ".\n\n" +
-    "Upload your footage here:\n" + opts.uploadUrl + "\n" +
-    "Open the link with the Google account for " + opts.lockedEmail + ".\n\n" +
-    "That's it. " + timing + "\n\n" +
-    "Reply to this email if anything won't upload.\n\n" +
-    "EG Studio\nops@egstudio.tech\n";
+// ---- Welcome email (the single customer onboarding email; Agency Clip Pack only) ----
+// Customer facing copy uses no hyphens; the order reference format EG-YYYYMMDD-XXXXXX is the one exception.
+export function welcomeEmail(opts: { first: string; uploadUrl: string; lockedEmail: string; briefUrl: string; orderRef: string }) {
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const hi = opts.first ? "Hi " + opts.first + "," : "Hi,";
+  const subject = "Your Agency Clip Pack order " + opts.orderRef + ": private project link";
+  const required = [
+    "One recording up to 60 minutes.",
+    "Your editing brief: agency name, target audience, preferred style or our standard style, and branding instructions or a note that no specific branding is needed.",
+    "Logos, fonts, colors and other brand assets, if you want branding applied.",
+    "Confirmation that you have the right to provide the recording for editing (in the brief form).",
+  ];
+  const optional = "Optional: reference videos, caption style, moments to include or avoid, pronunciation notes and publishing platforms. You do not need to choose clips or give timestamps.";
+  const delivery = "Your complete five clip order is delivered to the same workspace within 1 to 3 calendar days after we receive all required materials and any required NDA (Pacific Time). " +
+    "If your agency needs an NDA, tell us before uploading. We will email you when editing begins.";
+  const text = hi + "\n\n" +
+    "Payment received for your EG Studio Agency Clip Pack. Your order reference is " + opts.orderRef + ". Please include it in any message to us.\n\n" +
+    "Your private project workspace: " + opts.uploadUrl + "\n" +
+    "It is shared only with " + opts.lockedEmail + ". Open it while signed in to the Google account for that email.\n\n" +
+    "Please add these to the workspace:\n" + required.map((r, i) => (i + 1) + ". " + r).join("\n") + "\n" +
+    "Brief form: " + opts.briefUrl + "\n\n" +
+    optional + "\n\n" + delivery + "\n\n" +
+    "Questions: ops@egstudio.tech\n\nEG Studio\n";
   const html =
     "<p>" + esc(hi) + "</p>" +
-    "<p>Payment received for your " + esc(opts.pkg.label) + ".</p>" +
-    '<p>Upload your footage here:<br><a href="' + esc(opts.uploadUrl) + '">' + esc(opts.uploadUrl) + "</a><br>" +
-    "Open the link with the Google account for " + esc(opts.lockedEmail) + ".</p>" +
-    "<p>That's it. " + esc(timing) + "</p>" +
-    "<p>Reply to this email if anything won't upload.</p>" +
-    "<p>EG Studio<br>ops@egstudio.tech</p>";
+    "<p>Payment received for your EG Studio Agency Clip Pack. Your order reference is <strong>" + esc(opts.orderRef) + "</strong>. Please include it in any message to us.</p>" +
+    '<p><strong>Your private project workspace:</strong> <a href="' + esc(opts.uploadUrl) + '">' + esc(opts.uploadUrl) + "</a><br>" +
+    "It is shared only with " + esc(opts.lockedEmail) + ". Open it while signed in to the Google account for that email.</p>" +
+    "<p>Please add these to the workspace:</p><ol>" + required.map((r) => "<li>" + esc(r) + "</li>").join("") + "</ol>" +
+    '<p>Brief form: <a href="' + esc(opts.briefUrl) + '">' + esc(opts.briefUrl) + "</a></p>" +
+    "<p>" + esc(optional) + "</p><p>" + esc(delivery) + "</p>" +
+    "<p>Questions: ops@egstudio.tech</p><p>EG Studio</p>";
   return { subject, text, html };
 }
-
