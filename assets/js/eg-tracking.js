@@ -79,7 +79,7 @@ function setup(){
     a.addEventListener('click',function(){
       decorate(a);
       if(window.posthog){
-        var props={page_path:window.location.pathname,offer:'episode_to_shorts',placement:a.getAttribute('data-placement')||'unknown',
+        var props={page_path:window.location.pathname,offer:'agency_clip_pack',placement:a.getAttribute('data-placement')||'unknown',
           utm_source:utm.utm_source||null,utm_medium:utm.utm_medium||null,utm_campaign:utm.utm_campaign||null};
         var sku=a.getAttribute('data-sku');if(sku)props.sku=sku;
         if(isCalculator(a)){
