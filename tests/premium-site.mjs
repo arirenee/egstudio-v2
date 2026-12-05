@@ -302,7 +302,8 @@ assert.match(refund, /<h2>Before production begins<\/h2>\s*<p>You may request ca
 assert.doesNotMatch(refund, /<h2>Need help\?<\/h2>|<h2>Policy details<\/h2>|<h3>/, 'Crossed-out refund sections must be removed');
 assert.doesNotMatch(read('privacy.html'), /<h2>Service providers and storage<\/h2>/, 'Crossed-out privacy section must be removed');
 const privacyPage = read('privacy.html');
-assert.match(privacyPage, /<h2>Your client relationship stays yours<\/h2>\s*<p>Client recordings are used only to complete your project\.<\/p>\s*<p>We do not contact your clients, share recordings publicly, or use project materials outside your order without permission\.<\/p>\s*<p>The content stays between your agency and EG Studio, except for the service providers that we use to store, process, and deliver your project\.<\/p>/, 'Privacy must use the approved non-dangling client relationship section');
+assert.match(privacyPage, /<h2>Your client relationship stays yours<\/h2>\s*<p>Client recordings are used only to complete your project\.<\/p>\s*<p>We do not contact your clients, share recordings publicly, or use project materials outside your order without permission\.<\/p>/, 'Privacy must use the approved non-dangling client relationship section');
+assert.doesNotMatch(privacyPage, /The content stays between your agency and EG Studio/, 'Removed privacy paragraph must not return');
 assert.doesNotMatch(privacyPage, /Client recordings and white label work|class="assurance"/, 'Old nested privacy callout must be gone');
 for (const page of ['white-label-podcast-clips/index.html', 'content-graveyard/index.html']) {
   assert.doesNotMatch(read(page), /folder your agency owns|agency-owned|production folder|uploader metadata/i, `${page}: folder mechanics remain in marketing copy`);

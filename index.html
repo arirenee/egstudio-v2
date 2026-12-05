@@ -1408,6 +1408,40 @@ pintrk('page');
     #agency-economics .eg-ae-grid { grid-template-columns: minmax(0,1fr); gap: 16px; }
   }
 </style>
+<style id="eg-final-cta-polish">
+  /* Keep the closing CTA consistent with the approved blue hero CTA. */
+  body.rd.premium-home.eg-visual-approved #faq.rd-faq-section {
+    padding-bottom: clamp(48px, 6vw, 80px) !important;
+  }
+  body.rd.premium-home.eg-visual-approved .rd-final {
+    padding-block: clamp(48px, 6vw, 80px);
+  }
+  body.rd.premium-home.eg-visual-approved .rd-final .rd-actions {
+    margin-top: clamp(24px, 3vw, 32px);
+  }
+  body.rd.premium-home.eg-visual-approved .rd-final .rd-btn-invert {
+    background: #8DBBEB !important;
+    color: #10243B !important;
+    -webkit-text-fill-color: #10243B !important;
+    border: 1px solid transparent !important;
+    min-height: 54px;
+    border-radius: 9px;
+  }
+  body.rd.premium-home.eg-visual-approved .rd-final .rd-btn-invert:hover {
+    background: #A8CEF2 !important;
+  }
+  body.rd.premium-home.eg-visual-approved .rd-final .rd-btn-invert:focus-visible {
+    outline: 3px solid #FFFFFF;
+    outline-offset: 3px;
+  }
+  @media (max-width: 767px) {
+    body.rd.premium-home.eg-visual-approved .rd-final .rd-actions .rd-btn {
+      width: 100%;
+      max-width: 100%;
+      padding: 14px 20px;
+    }
+  }
+</style>
 </head>
 <body id="top" class="rd rd-home premium-home eg-visual-approved">
 
