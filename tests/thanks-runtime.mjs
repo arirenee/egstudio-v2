@@ -207,11 +207,15 @@ assert.equal(paidSprint.fetches.length, 1);
 assert.ok(paidSprint.fetches[0].url.startsWith(MOCK_ENDPOINT));
 assert.equal(paidSprint.fetches[0].method, 'GET');
 // Tracking hooks are local recorders only; they must never be a real network client.
+// Test mode: tagged as test traffic, never counted as a purchase.
 assert.equal(paidSprint.posthog.length, 1);
-assert.equal(paidSprint.pintrk.length, 1);
+assert.equal(paidSprint.posthog[0][0], 'intake_test_payment_verified');
+assert.equal(paidSprint.pintrk.length, 0);
 
 const paidSprintPayload = {
   paid: true,
+  genuine: true,
+  environment: 'live',
   sku: 'sprint',
   order_label: '15 video Sprint',
   amount_display: '$1,500',
@@ -230,7 +234,7 @@ function assertPaidSprintVerified(scene) {
 }
 
 const analyticsPosthogThrow = await runScene({
-  search: '?session_id=cs_test_sprint_posthog',
+  search: '?session_id=cs_live_sprint_posthog',
   label: 'analytics-posthog-throw',
   fetchImpl: async () => jsonResponse(paidSprintPayload),
   onPosthog() { throw new Error('posthog.capture is not a function'); },
@@ -245,12 +249,12 @@ assert.equal(analyticsPosthogThrow.pintrk[0][0], 'track');
 assert.equal(analyticsPosthogThrow.pintrk[0][1], 'checkout');
 assert.equal(analyticsPosthogThrow.pintrk[0][2].value, 1500);
 assert.equal(analyticsPosthogThrow.pintrk[0][2].currency, 'USD');
-assert.equal(analyticsPosthogThrow.pintrk[0][2].event_id, 'cs_test_sprint_posthog');
-assert.equal(analyticsPosthogThrow.pintrk[0][2].order_id, 'cs_test_sprint_posthog');
+assert.equal(analyticsPosthogThrow.pintrk[0][2].event_id, 'cs_live_sprint_posthog');
+assert.equal(analyticsPosthogThrow.pintrk[0][2].order_id, 'cs_live_sprint_posthog');
 assert.equal(analyticsPosthogThrow.pintrk[0][2].order_quantity, 1);
 
 const analyticsPintrkThrow = await runScene({
-  search: '?session_id=cs_test_sprint_pintrk',
+  search: '?session_id=cs_live_sprint_pintrk',
   label: 'analytics-pintrk-throw',
   fetchImpl: async () => jsonResponse(paidSprintPayload),
   onPintrk() { throw new Error('pintrk failed'); },
@@ -262,7 +266,7 @@ assert.equal(analyticsPintrkThrow.pintrk.length, 1);
 assert.equal(analyticsPintrkThrow.pintrk[0][1], 'checkout');
 
 const analyticsBothThrow = await runScene({
-  search: '?session_id=cs_test_sprint_both',
+  search: '?session_id=cs_live_sprint_both',
   label: 'analytics-both-throw',
   fetchImpl: async () => jsonResponse(paidSprintPayload),
   onPosthog() { throw new Error('posthog.capture is not a function'); },

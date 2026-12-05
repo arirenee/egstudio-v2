@@ -49,6 +49,34 @@ function cleanText(value: unknown, max: number, required = true) {
   return cleaned || null;
 }
 
+// Required Agency Clip Pack brief items (founder decision 9). The confirmation page checks the same rules.
+function briefText(value: unknown): { agencyName: string; text: string } {
+  if (!value || typeof value !== "object") throw new Error("Complete the required brief items.");
+  const b = value as Record<string, unknown>;
+  const agencyName = cleanText(b.agency_name, 100, true) as string;
+  const audience = cleanText(b.target_audience, 200, true) as string;
+  const style = b.style_choice;
+  if (style !== "standard" && style !== "preferred") throw new Error("Choose a style.");
+  const styleNotes = cleanText(b.style_notes, 300, style === "preferred");
+  const branding = b.branding_choice;
+  if (branding !== "apply" && branding !== "none") throw new Error("Choose how to handle branding.");
+  const brandingNotes = cleanText(b.branding_instructions, 500, branding === "apply");
+  const optional = [
+    ["Caption style", cleanText(b.caption_style, 200, false)],
+    ["Publishing platforms", cleanText(b.platforms, 200, false)],
+    ["Names and terms", cleanText(b.pronunciation, 300, false)],
+  ].filter(([, v]) => v).map(([k, v]) => k + ": " + v);
+  const text = [
+    "EDITING BRIEF",
+    "Agency: " + agencyName,
+    "Target audience: " + audience,
+    "Style: " + (style === "standard" ? "EG Studio standard style" : "Preferred: " + styleNotes),
+    "Branding: " + (branding === "none" ? "No specific branding needed" : "Apply: " + brandingNotes),
+    ...optional,
+  ].join("\n");
+  return { agencyName, text };
+}
+
 async function verifyStripeSession(sessionId: string) {
   if (!/^cs_(test_)?[A-Za-z0-9_]+$/.test(sessionId)) throw new Error("Invalid Stripe session.");
   const isTest = sessionId.startsWith("cs_test_");
@@ -213,6 +241,7 @@ Deno.serve(async (req: Request) => {
       // Agency Clip Pack: the private project link (Drive workspace shared only with the buyer's Google account).
       // Returned only after the share is confirmed; the link itself grants nothing to other accounts.
       let projectUrl: string | null = null;
+      let orderReference: string | null = null;
       if (paid.sku === "episode") {
         const { data: job } = await supabase
           .from("client_onboarding_jobs")
@@ -222,6 +251,13 @@ Deno.serve(async (req: Request) => {
         if (job?.share_locked_at && typeof job.drive_job_folder_url === "string" && job.drive_job_folder_url.startsWith("https://drive.google.com/")) {
           projectUrl = job.drive_job_folder_url;
         }
+        // Separate query so the project link still works if the order_reference column is not migrated yet.
+        const { data: ref } = await supabase
+          .from("client_onboarding_jobs")
+          .select("order_reference")
+          .eq("stripe_session_id", paid.session.id)
+          .maybeSingle();
+        if (typeof ref?.order_reference === "string" && /^EG-\d{8}-[0-9A-HJKMNP-TV-Z]{6}$/.test(ref.order_reference)) orderReference = ref.order_reference;
       }
       return json(req, {
         paid: true,
@@ -231,6 +267,10 @@ Deno.serve(async (req: Request) => {
         amount_value: paid.amount / 100,
         project_url: projectUrl,
         project_email: paid.sku === "episode" ? paid.email.toLowerCase() : null,
+        order_reference: orderReference,
+        // Analytics: only a live mode Stripe session counts as a genuine purchase (test mode never does).
+        environment: paid.environment,
+        genuine: paid.environment === "live" && paid.session.livemode === true,
       });
     }
 
@@ -252,6 +292,7 @@ Deno.serve(async (req: Request) => {
     if (paid.sku === "episode" && body.rights_confirmed !== true) {
       throw new Error("Confirm you have the rights to the recording and brand assets.");
     }
+    const brief = paid.sku === "episode" ? briefText(body.brief) : null;
     const record = {
       order_id: order.id,
       stripe_session_id: paid.session.id,
@@ -259,18 +300,18 @@ Deno.serve(async (req: Request) => {
       amount_total: paid.amount,
       currency: "usd",
       customer_email: paid.email.toLowerCase(),
-      project_name: cleanText(body.project_name, 120, false) || "Agency episode",
+      project_name: brief?.agencyName || cleanText(body.project_name, 120, false) || "Agency episode",
       source_url: safeUrl(body.source_url, false), // episode orders upload into the private project workspace; optional extra link
       brand_assets_url: safeUrl(body.brand_assets_url, false),
       style_reference_url: safeUrl(body.style_reference_url, false) || "https://egstudio.tech/#samples",
-      avoid_notes: cleanText(body.avoid_notes, 1200, false),
+      avoid_notes: [brief?.text, cleanText(body.avoid_notes, 1200, false)].filter(Boolean).join("\n\nNOTES\n") || null,
       rights_confirmed: body.rights_confirmed === true,
       notification_status: paid.environment === "live" && notificationConfigured ? "pending" : "not_configured",
       environment: paid.environment,
     };
 
     if (paid.sku === "episode") {
-      record.avoid_notes = (record.avoid_notes || "") + "\nPRIVATE PROJECT WORKSPACE: recording and branding are uploaded to '01 Recording and branding' in the per-order EG Drive workspace shared only with the buyer's Google account. Verify usable footage and branding and any requested NDA, and confirm readiness before editing. Zero end-client contact. Return the five finished clips, hook suggestions and captions to '02 Finished clips' in the same workspace with editor sharing disabled on each file. No EG branding, watermark or domain inside delivered files, filenames or metadata. First complete batch within 1 to 3 calendar days after readiness is confirmed; revisions additional. Human moment selection without AI first pass.";
+      record.avoid_notes = (record.avoid_notes || "") + "\nPRIVATE PROJECT WORKSPACE: recording and branding are uploaded to '01 Recording and branding' in the per-order EG Drive workspace shared only with the buyer's Google account. Verify usable footage and branding and any requested NDA, and confirm readiness before editing. Zero end-client contact. Return the five finished clips, hook suggestions and captions to '02 Finished clips' in the same workspace with editor sharing disabled on each file. No EG branding, watermark or domain inside delivered files, filenames or metadata. Set Materials received in Notion (date and time) once the recording, this brief and any requested branding are verified; job-clock then sets the 3 calendar day due date (later of materials and a required NDA). Human moment selection without AI first pass.";
     }
     if (!record.rights_confirmed) throw new Error("Rights confirmation is required.");
 
