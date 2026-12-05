@@ -232,6 +232,68 @@ with sync_playwright() as p:
     check(len(long_ref) <= 200 and bool(re.fullmatch(r"ae002__[0-9a-f]{32}__a{70}__b{70}", long_ref)),
           "Long campaign tags preserve a valid Stripe reference", long_ref)
     ctx.close()
+    # One-off production smoke test; no payment, no outbound analytics.
+    import time
+    import re
+    from urllib.parse import parse_qs
+    live = "https://egstudio.tech/"
+    smoke_url = live + "?internal=1&utm_source=qa&utm_medium=smoke&utm_campaign=ae002_release&utm_content=002&smoke=cc3c654"
+    live_ctx = browser.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
+    def route_live(r):
+        u=urlsplit(r.request.url)
+        if u.hostname in ("egstudio.tech","www.egstudio.tech"):
+            r.continue_()
+        else:
+            r.abort()
+    live_ctx.route("**/*",route_live)
+    live_page=live_ctx.new_page()
+    last_error=None
+    for attempt in range(4):
+        try:
+            response=live_page.goto(smoke_url+"&attempt="+str(attempt),wait_until="domcontentloaded",timeout=30000)
+            live_page.wait_for_selector("#agency-economics",timeout=10000)
+            break
+        except Exception as exc:
+            last_error=str(exc)[:300]
+            if attempt==3:
+                raise RuntimeError("Deployed calculator not found: "+str(last_error))
+            time.sleep(4)
+    check(response is not None and response.status==200,"Production homepage HTTP 200")
+    check(live_page.locator("#agency-economics").count()==1,"Production calculator present")
+    check(live_page.locator("#ae-contribution").inner_text()=="$1,250.00","Production default contribution")
+    check(live_page.evaluate("window.EG_TRACKING.prod && window.EG_TRACKING.internal"),"Production internal test opt-out enabled")
+    check(live_page.evaluate("document.documentElement.scrollWidth <= innerWidth+2"),"Production mobile no horizontal overflow")
+    live_page.locator("#ae-price").fill("199")
+    live_page.locator("#ae-volume").fill("1")
+    live_page.locator("#ae-expense").fill("0")
+    check(live_page.locator("#ae-contribution").inner_text()=="$0.00","Production break even")
+    live_page.locator("#ae-price").fill("100")
+    check(live_page.locator("#ae-contribution").inner_text()=="-$99.00","Production negative contribution")
+    checkout=live_page.locator("#ae-checkout")
+    check(checkout.bounding_box()["height"]>=44,"Production calculator CTA tappable")
+    # Capture the actual deployed event handler locally in the browser; do not send telemetry.
+    live_page.evaluate("""() => {
+        window.__smokeEvents=[];
+        window.posthog={capture:(event,props)=>window.__smokeEvents.push({event,props})};
+        document.addEventListener('click', e => {
+            if(e.target.closest('#ae-checkout')) e.preventDefault();
+        });
+    }""")
+    checkout.click()
+    href=checkout.get_attribute("href")
+    parsed=urlsplit(href)
+    query=parse_qs(parsed.query)
+    ref=query.get("client_reference_id",[""])[0]
+    expected=urlsplit(CHECKOUT)
+    check((parsed.scheme,parsed.netloc,parsed.path)==(expected.scheme,expected.netloc,expected.path),"Production CTA correct Stripe destination")
+    check(query.get("utm_source")==["qa"] and query.get("utm_campaign")==["ae002_release"] and query.get("utm_content")==["002"],"Production UTM forwarding")
+    check(bool(re.fullmatch(r"ae002__[0-9a-f]{32}__qa__ae002_release",ref)),"Production Stripe reference format",ref)
+    events=live_page.evaluate("window.__smokeEvents")
+    matching=[e for e in events if e["event"]=="checkout_cta_clicked"]
+    check(len(matching)==1 and matching[0]["props"].get("client_reference_id")==ref and matching[0]["props"].get("placement")=="agency_calculator","Production checkout event and reference match (mock capture)")
+    check(live_page.url.startswith(live),"Production QA click did not navigate or submit payment")
+    live_page.screenshot(path=str(OUT/"production-calculator-mobile.png"),full_page=True,animations="disabled")
+    live_ctx.close()
     browser.close()
 
 summary={"result":"PASS" if not failures else "FAIL","totalChecks":len(results),"failedChecks":len(failures),
